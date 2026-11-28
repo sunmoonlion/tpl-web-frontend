@@ -61,7 +61,7 @@ function snapshot(): RunSnapshot {
     status: 'running',
     summary: null,
     last_sequence_no: 1,
-    last_event_id: '00000000-0000-5000-8000-000000000010',
+    last_event_id: '00000000-0000-5000-8000-000000000001',
     citations: [],
     required_action: null,
     updated_at: '2030-01-01T00:00:00.000Z',
@@ -78,7 +78,7 @@ function event<T extends RunEvent['type']>(
     event_id: `00000000-0000-5000-8000-${String(sequenceNo).padStart(12, '0')}`,
     run_id: runId,
     sequence_no: sequenceNo,
-    occurred_at: `2030-01-01T00:00:0${sequenceNo}.000Z`,
+    occurred_at: new Date(Date.UTC(2030, 0, 1, 0, 0, sequenceNo)).toISOString(),
     type,
     data,
   } as Extract<RunEvent, { type: T }>
@@ -94,9 +94,9 @@ it('keeps every streamed citation readable and the snapshot within its contract'
       source_document_id: id, source_document_version_id: id, content_hash: '1'.repeat(64),
       source_href: `/api/web/v1/citations/${id}/source`,
     }
-    projection = applyRunEvent(projection, {
-      ...event(index + 2, 'citation', { citation }), occurred_at: '2030-01-01T00:00:01.000Z',
-    }).projection
+    const result = applyRunEvent(projection, event(index + 2, 'citation', { citation }))
+    expect(result.kind).toBe('applied')
+    projection = result.projection
   }
   expect(projection.snapshot.citations).toHaveLength(50)
   expect(projection.citations).toHaveLength(51)
