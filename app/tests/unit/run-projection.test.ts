@@ -83,3 +83,22 @@ function event<T extends RunEvent['type']>(
     data,
   } as Extract<RunEvent, { type: T }>
 }
+
+it('keeps every streamed citation readable and the snapshot within its contract', () => {
+  let projection = createRunProjection(snapshot())
+  for (let index = 0; index < 51; index++) {
+    const id = crypto.randomUUID()
+    const citation = {
+      contract_version: 1 as const, evidence_id: id, knowledge_document_id: id,
+      knowledge_document_version_id: id, chunk_id: id, title: null, quote: 'source',
+      source_document_id: id, source_document_version_id: id, content_hash: '1'.repeat(64),
+      source_href: `/api/web/v1/citations/${id}/source`,
+    }
+    projection = applyRunEvent(projection, {
+      ...event(index + 2, 'citation', { citation }), occurred_at: '2030-01-01T00:00:01.000Z',
+    }).projection
+  }
+  expect(projection.snapshot.citations).toHaveLength(50)
+  expect(projection.citations).toHaveLength(51)
+  expect(createRunProjection(projection.snapshot, projection).citations).toEqual(projection.citations)
+})
